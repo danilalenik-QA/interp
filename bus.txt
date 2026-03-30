@@ -1,0 +1,121 @@
+<div class="text-center">	
+<section class="busContainer">
+<div class="RightBusSection">
+	<div class="floatContainer">
+		<img src="/themes/lbus/images/Busvhod.png" class="enterBus">
+	</div>
+	<div class="floatContainer">
+		<a class="employedMini" href="#" style="margin-top: 22px;"></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">3</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">4</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">7</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">8</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">11</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">12</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">15</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">16</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">19</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">20</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">23</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">24</span></a>
+	</div>
+	<div class="floatContainer">
+		<img src="/themes/lbus/images/bustualet2.png">
+	</div>
+	<div class="floatContainer">
+		<img src="/themes/lbus/images/Busvhod3.png">
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">27</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">28</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">31</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">32</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">35</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">36</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">39</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">40</span></a>
+</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">43</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">44</span></a>
+	</div>
+</div>
+<div class="CenterBusSection">
+	<div class="floatContainer">
+	</div>
+</div>
+<div class="LeftBusSection">
+	<div class="floatContainer">
+		<img src="/themes/lbus/images/busRul.png" class="driverBus">
+	</div>
+	<div class="floatContainer" style="margin-left: 24px;">
+		<a class="free" href="#"><span class="mapPlsDirect">2</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">1</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">6</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">5</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">10</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">9</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">14</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">13</span></a>
+	</div>	
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">18</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">17</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">22</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">21</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">26</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">25</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">30</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">29</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">34</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">33</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">38</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">37</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">42</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">41</span></a>
+	</div>
+	<div class="floatContainer">
+		<a class="free" href="#"><span class="mapPlsDirect">46</span></a>
+		<a class="free" href="#"><span class="mapPlsDirect">45</span></a>
+	</div>
+</div>
+</section>
+</div>				
+
+	

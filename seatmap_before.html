@@ -1,0 +1,794 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Seatmap Viewer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="default.css">
+    <style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    margin: 20px;
+}
+
+h1, h2 {
+    margin: 0 0 10px 0;
+}
+
+.meta {
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+.route {
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.legend {
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* ===== TABLE ===== */
+
+table {
+    border-collapse: collapse;
+    background: white;
+    width: max-content;
+    min-width: 100%;
+    margin-bottom: 20px;
+}
+
+th, td {
+    border: 1px solid #000;
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+}
+
+th {
+    background: #ececec;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 6px 8px;
+}
+
+.seat-col {
+    min-width: 74px;
+    background: #f7f7f7;
+    font-weight: bold;
+    padding: 6px;
+}
+.seat-col-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 4px 6px;
+}
+
+.seat-number {
+    font-weight: 700;
+}
+
+.seat-has-alerts {
+    background: #fff3cd;
+}
+
+.seat-alert-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: #7a5200;
+    background: #ffe08a;
+    border-radius: 10px;
+    padding: 1px 6px;
+    line-height: 1.2;
+}
+
+.point-col {
+    min-width: 96px;
+}
+
+/* ===== CELLS ===== */
+
+.blk {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 4px 6px;
+    text-align: center;
+    line-height: 1.1;
+    position: relative;
+}
+
+.seg-free {
+    background: #a8d5dc;
+    color: transparent;
+}
+
+.order {
+    color: #fff;
+}
+
+/* ===== ORDER TYPES ===== */
+
+.order.tetris {
+    background: #d9534f;
+}
+
+.order.tetris:hover {
+    background: #c9302c;
+}
+
+.order.manual {
+    background: #5cb85c;
+}
+
+.order.manual:hover {
+    background: #449d44;
+}
+
+/* fallback */
+.order:not(.tetris):not(.manual) {
+    background: #777;
+}
+
+/* ===== LABELS ===== */
+
+.order-main {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.order-sub {
+    font-size: 10px;
+    font-weight: 600;
+    opacity: 0.85;
+    margin-top: 2px;
+}
+
+/* ===== BADGES ===== */
+
+.move-badge {
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    font-size: 9px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    padding: 1px 4px;
+    border-radius: 8px;
+}
+
+.transfer-badge {
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    font-size: 9px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.22);
+    color: white;
+    padding: 1px 4px;
+    border-radius: 8px;
+}
+
+/* ===== STATES ===== */
+
+.moved-order {
+    box-shadow: inset 0 0 0 2px #ffd54f;
+}
+
+.order:hover {
+    outline: 2px solid #000;
+    z-index: 2;
+}
+
+.missing {
+    background: #f4f4f4;
+    color: #888;
+}
+
+.other {
+    background: #ddd;
+    color: #222;
+}
+
+/* ===== MOVES TABLE ===== */
+
+.moves-table th,
+.moves-table td {
+    padding: 6px 8px;
+    color: #222;
+}
+
+.moves-table td {
+    background: #fff;
+}
+
+/* ===== BUS WRAPPER (НЕ ТРОГАЕМ ВНУТРЕННИЕ КЛАССЫ) ===== */
+
+
+.bus-rotated-stage {
+    margin: 16px 0 24px 0;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #000;
+    overflow: auto;
+    min-height: 780px;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.bus-rotated-inner {
+    display: inline-block;
+    transform: rotate(-90deg) translateX(-100%);
+    transform-origin: top left;
+}
+
+.bus-schematic-wrapper {
+    margin: 0;
+    padding: 18px;
+    background: transparent;
+    border: none;
+    overflow: visible;
+}
+
+.bus-schematic-grid {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: max-content;
+    min-width: 760px;
+    padding: 18px 22px;
+    background: #efefef;
+    border: 1px solid #cfcfcf;
+    border-radius: 22px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.bus-row {
+    display: grid;
+    grid-template-columns: 240px 120px 240px;
+    align-items: center;
+    column-gap: 18px;
+    min-height: 36px;
+}
+
+.bus-col {
+    display: flex;
+    gap: 8px;
+    min-height: 36px;
+}
+
+.bus-col.left {
+    justify-content: flex-end;
+}
+
+.bus-col.center {
+    justify-content: center;
+}
+
+.bus-col.right {
+    justify-content: flex-start;
+}
+
+.bus-seat {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #6b6b6b;
+    border-radius: 8px;
+    background: #fafafa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: #111;
+    box-sizing: border-box;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+}
+
+.bus-seat:hover {
+    background: #f0f0f0;
+}
+
+.bus-overlay.left {
+    left: 0;
+    width: 240px;
+    justify-content: flex-end;
+}
+
+.bus-overlay.center {
+    left: 258px;
+    width: 120px;
+    justify-content: center;   
+}
+
+.bus-overlay.right {
+    left: 396px;
+    width: 240px;
+    justify-content: flex-start;
+}
+
+.bus-icon {
+    min-width: 36px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: #e7e7e7;
+    color: #6b6b6b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    box-sizing: border-box;
+    letter-spacing: 0.2px;
+}
+
+.bus-empty {
+    width: 36px;
+    height: 30px;
+}
+/*===== interactive ========*/
+.interactive-order {
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.interactive-order:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.03);
+}
+
+.interactive-order.active-order {
+    box-shadow: inset 0 0 0 3px #111;
+}
+    </style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const orderBlocks = Array.from(document.querySelectorAll('.interactive-order'));
+    const busSeats = Array.from(document.querySelectorAll('.interactive-seat'));
+
+    function colorForOrder(orderId) {
+        const palette = [
+            '#d9534f', '#5cb85c', '#5bc0de', '#f0ad4e',
+            '#6f42c1', '#20c997', '#fd7e14', '#e83e8c',
+            '#198754', '#0d6efd', '#795548', '#7f8c8d'
+        ];
+        return palette[Math.abs(Number(orderId)) % palette.length];
+    }
+
+    function parseOrders(el) {
+        try {
+            return JSON.parse(el.dataset.orders || '[]');
+        } catch {
+            return [];
+        }
+    }
+
+    function resetBusSeats() {
+        busSeats.forEach(el => {
+            el.style.background = '';
+            el.style.color = '';
+            el.style.borderColor = '';
+        });
+    }
+
+    function resetOrderBlocks() {
+        orderBlocks.forEach(el => {
+            el.classList.remove('active-order');
+        });
+    }
+
+    function highlightOrder(orderId) {
+        resetBusSeats();
+        resetOrderBlocks();
+
+        const color = colorForOrder(orderId);
+
+        orderBlocks.forEach(el => {
+            if (String(el.dataset.orderId) === String(orderId)) {
+                el.classList.add('active-order');
+            }
+        });
+
+        busSeats.forEach(el => {
+            const orders = parseOrders(el);
+            if (orders.includes(Number(orderId))) {
+                el.style.background = color;
+                el.style.color = '#fff';
+                el.style.borderColor = '#222';
+            }
+        });
+    }
+
+    orderBlocks.forEach(el => {
+        el.addEventListener('click', () => {
+            const orderId = el.dataset.orderId;
+            if (!orderId || orderId === '0') return;
+            highlightOrder(orderId);
+        });
+    });
+
+});
+</script>
+</head>
+<body>
+<h1>Seatmap</h1><div class='meta'>Мест: 46 | Точек маршрута: 11 | Сегментов: 10 | Route txt: 238 | Trip txt: 116857 | Moved tickets: 22</div><div class='route'><b>Маршрут:</b> 8 → 5 → 243 → 39 → 214 → 212 → 236 → 223 → 433 → 589 → 200</div><div class='legend'><b>Легенда:</b> красный = Тетрис, зелёный = Ручной, жёлтая рамка = билет реально пересаживался, бейдж #N = порядок пересадки.</div><table><tr><th class='seat-col'>Seat</th><th class='point-col'>point 1<br>8 → 5</th><th class='point-col'>point 2<br>5 → 243</th><th class='point-col'>point 3<br>243 → 39</th><th class='point-col'>point 4<br>39 → 214</th><th class='point-col'>point 5<br>214 → 212</th><th class='point-col'>point 6<br>212 → 236</th><th class='point-col'>point 7<br>236 → 223</th><th class='point-col'>point 8<br>223 → 433</th><th class='point-col'>point 9<br>433 → 589</th><th class='point-col'>point 10<br>589 → 200</th></tr><tr><td class='seat-col' title='Seat 1'><div class='seat-col-inner'><div class='seat-number'>1</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 2'><div class='seat-col-inner'><div class='seat-number'>2</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 3'><div class='seat-col-inner'><div class='seat-number'>3</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 4'><div class='seat-col-inner'><div class='seat-number'>4</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 5'><div class='seat-col-inner'><div class='seat-number'>5</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3004633
+TICKET_ID: 3138857
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-24 14:52:48'><div class='blk order tetris moved-order interactive-order' data-order-id='3004633'><div class='move-badge'>#1</div><div class='transfer-badge'>п1</div><div class='order-main'>3004633</div><div class='order-sub'>3138857 · Тетрис</div></div></td><td colspan='4' title='39 → 223
+ORDER
+ORDER_ID: 3017290
+TICKET_ID: 3155006
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 3
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-29 22:14:12'><div class='blk order tetris moved-order interactive-order' data-order-id='3017290'><div class='move-badge'>#22</div><div class='order-main'>3017290</div><div class='order-sub'>3155006 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 6'><div class='seat-col-inner'><div class='seat-number'>6</div></div></td><td colspan='10' title='8 → 200
+ORDER
+ORDER_ID: 2964921
+TICKET_ID: 3088184
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-05 13:04:00'><div class='blk order tetris moved-order interactive-order' data-order-id='2964921'><div class='move-badge'>#7</div><div class='transfer-badge'>п1</div><div class='order-main'>2964921</div><div class='order-sub'>3088184 · Тетрис</div></div></td></tr><tr><td class='seat-col' title='Seat 7'><div class='seat-col-inner'><div class='seat-number'>7</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='9' title='5 → 200
+ORDER
+ORDER_ID: 2948563
+TICKET_ID: 3067412
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-02-23 11:28:59'><div class='blk order tetris moved-order interactive-order' data-order-id='2948563'><div class='move-badge'>#19</div><div class='order-main'>2948563</div><div class='order-sub'>3067412 · Тетрис</div></div></td></tr><tr><td class='seat-col' title='Seat 8'><div class='seat-col-inner'><div class='seat-number'>8</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='9' title='5 → 200
+ORDER
+ORDER_ID: 2948563
+TICKET_ID: 3067413
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-02-23 11:28:59'><div class='blk order tetris moved-order interactive-order' data-order-id='2948563'><div class='move-badge'>#20</div><div class='order-main'>2948563</div><div class='order-sub'>3067413 · Тетрис</div></div></td></tr><tr><td class='seat-col' title='Seat 9'><div class='seat-col-inner'><div class='seat-number'>9</div></div></td><td colspan='10' title='8 → 200
+ORDER
+ORDER_ID: 2964921
+TICKET_ID: 3088185
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-05 13:04:00'><div class='blk order tetris moved-order interactive-order' data-order-id='2964921'><div class='move-badge'>#8</div><div class='transfer-badge'>п1</div><div class='order-main'>2964921</div><div class='order-sub'>3088185 · Тетрис</div></div></td></tr><tr><td class='seat-col' title='Seat 10'><div class='seat-col-inner'><div class='seat-number'>10</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 2962108
+TICKET_ID: 3084539
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-03 20:42:54'><div class='blk order tetris moved-order interactive-order' data-order-id='2962108'><div class='move-badge'>#9</div><div class='transfer-badge'>п1</div><div class='order-main'>2962108</div><div class='order-sub'>3084539 · Тетрис</div></div></td><td colspan='4' title='39 → 223
+ORDER
+ORDER_ID: 2999843
+TICKET_ID: 3132969
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: NO
+MOVE_INDEX: -
+GID: 3
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-22 14:31:53'><div class='blk order tetris interactive-order' data-order-id='2999843'><div class='move-badge'>#23</div><div class='transfer-badge'>п0</div><div class='order-main'>2999843</div><div class='order-sub'>3132969 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 11'><div class='seat-col-inner'><div class='seat-number'>11</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 2962108
+TICKET_ID: 3084540
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-03 20:42:54'><div class='blk order tetris moved-order interactive-order' data-order-id='2962108'><div class='move-badge'>#10</div><div class='transfer-badge'>п1</div><div class='order-main'>2962108</div><div class='order-sub'>3084540 · Тетрис</div></div></td><td colspan='4' title='39 → 223
+ORDER
+ORDER_ID: 3017421
+TICKET_ID: 3155168
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 3
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-29 23:53:19'><div class='blk order tetris moved-order interactive-order' data-order-id='3017421'><div class='move-badge'>#21</div><div class='order-main'>3017421</div><div class='order-sub'>3155168 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 12'><div class='seat-col-inner'><div class='seat-number'>12</div></div></td><td colspan='6' title='8 → 236
+ORDER
+ORDER_ID: 2965625
+TICKET_ID: 3089087
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-05 18:21:33'><div class='blk order tetris moved-order interactive-order' data-order-id='2965625'><div class='move-badge'>#5</div><div class='transfer-badge'>п1</div><div class='order-main'>2965625</div><div class='order-sub'>3089087 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 13'><div class='seat-col-inner'><div class='seat-number'>13</div></div></td><td colspan='6' title='8 → 236
+ORDER
+ORDER_ID: 2965625
+TICKET_ID: 3089088
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-05 18:21:33'><div class='blk order tetris moved-order interactive-order' data-order-id='2965625'><div class='move-badge'>#6</div><div class='transfer-badge'>п1</div><div class='order-main'>2965625</div><div class='order-sub'>3089088 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='223 → 589
+ORDER
+ORDER_ID: 2984283
+TICKET_ID: 3112984
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 2
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-15 07:32:42'><div class='blk order tetris moved-order interactive-order' data-order-id='2984283'><div class='move-badge'>#25</div><div class='order-main'>2984283</div><div class='order-sub'>3112984 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 14'><div class='seat-col-inner'><div class='seat-number'>14</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 2995670
+TICKET_ID: 3127612
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-20 13:08:35'><div class='blk order tetris moved-order interactive-order' data-order-id='2995670'><div class='move-badge'>#18</div><div class='transfer-badge'>п1</div><div class='order-main'>2995670</div><div class='order-sub'>3127612 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 15'><div class='seat-col-inner'><div class='seat-number'>15</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3004633
+TICKET_ID: 3138858
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-24 14:52:48'><div class='blk order tetris moved-order interactive-order' data-order-id='3004633'><div class='move-badge'>#2</div><div class='transfer-badge'>п1</div><div class='order-main'>3004633</div><div class='order-sub'>3138858 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 16'><div class='seat-col-inner'><div class='seat-number'>16</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3004633
+TICKET_ID: 3138859
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-24 14:52:48'><div class='blk order tetris moved-order interactive-order' data-order-id='3004633'><div class='move-badge'>#3</div><div class='transfer-badge'>п1</div><div class='order-main'>3004633</div><div class='order-sub'>3138859 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 17'><div class='seat-col-inner'><div class='seat-number'>17</div></div></td><td colspan='9' title='8 → 589
+ORDER
+ORDER_ID: 2995367
+TICKET_ID: 3127214
+SEAT_CHOICE_TYPE: Ручной
+MOVED: NO
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-20 10:49:51'><div class='blk order manual interactive-order' data-order-id='2995367'><div class='order-main'>2995367</div><div class='order-sub'>3127214 · Ручной</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 18'><div class='seat-col-inner'><div class='seat-number'>18</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3004633
+TICKET_ID: 3138860
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-24 14:52:48'><div class='blk order tetris moved-order interactive-order' data-order-id='3004633'><div class='move-badge'>#4</div><div class='transfer-badge'>п1</div><div class='order-main'>3004633</div><div class='order-sub'>3138860 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 19'><div class='seat-col-inner'><div class='seat-number'>19</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3006023
+TICKET_ID: 3140699
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-25 09:00:08'><div class='blk order tetris moved-order interactive-order' data-order-id='3006023'><div class='move-badge'>#17</div><div class='transfer-badge'>п1</div><div class='order-main'>3006023</div><div class='order-sub'>3140699 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 20'><div class='seat-col-inner'><div class='seat-number'>20</div></div></td><td colspan='10' title='8 → 200
+ORDER
+ORDER_ID: 3016779
+TICKET_ID: 3154369
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-29 17:50:12'><div class='blk order tetris moved-order interactive-order' data-order-id='3016779'><div class='move-badge'>#12</div><div class='transfer-badge'>п1</div><div class='order-main'>3016779</div><div class='order-sub'>3154369 · Тетрис</div></div></td></tr><tr><td class='seat-col' title='Seat 21'><div class='seat-col-inner'><div class='seat-number'>21</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3007794
+TICKET_ID: 3142850
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-25 19:49:12'><div class='blk order tetris moved-order interactive-order' data-order-id='3007794'><div class='move-badge'>#16</div><div class='transfer-badge'>п1</div><div class='order-main'>3007794</div><div class='order-sub'>3142850 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 22'><div class='seat-col-inner'><div class='seat-number'>22</div></div></td><td colspan='10' title='8 → 200
+ORDER
+ORDER_ID: 3017135
+TICKET_ID: 3154809
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-29 20:56:35'><div class='blk order tetris moved-order interactive-order' data-order-id='3017135'><div class='move-badge'>#24</div><div class='order-main'>3017135</div><div class='order-sub'>3154809 · Тетрис</div></div></td></tr><tr><td class='seat-col' title='Seat 23'><div class='seat-col-inner'><div class='seat-number'>23</div></div></td><td colspan='7' title='8 → 223
+ORDER
+ORDER_ID: 3017347
+TICKET_ID: 3155074
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: NO
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-29 22:59:32'><div class='blk order tetris interactive-order' data-order-id='3017347'><div class='move-badge'>#11</div><div class='transfer-badge'>п1</div><div class='order-main'>3017347</div><div class='order-sub'>3155074 · Тетрис</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 24'><div class='seat-col-inner'><div class='seat-number'>24</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='9' title='5 → 200
+ORDER
+ORDER_ID: 3017637
+TICKET_ID: 3155431
+SEAT_CHOICE_TYPE: Ручной
+MOVED: YES
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-30 09:10:58'><div class='blk order manual moved-order interactive-order' data-order-id='3017637'><div class='move-badge'>#14</div><div class='transfer-badge'>п1</div><div class='order-main'>3017637</div><div class='order-sub'>3155431 · Ручной</div></div></td></tr><tr><td class='seat-col' title='Seat 25'><div class='seat-col-inner'><div class='seat-number'>25</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 26'><div class='seat-col-inner'><div class='seat-number'>26</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 27'><div class='seat-col-inner'><div class='seat-number'>27</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3017598
+TICKET_ID: 3155386
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: NO
+MOVE_INDEX: -
+GID: 2
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-30 08:41:05'><div class='blk order tetris interactive-order' data-order-id='3017598'><div class='move-badge'>#15</div><div class='transfer-badge'>п1</div><div class='order-main'>3017598</div><div class='order-sub'>3155386 · Тетрис</div></div></td><td colspan='7' title='39 → 200
+ORDER
+ORDER_ID: 3009608
+TICKET_ID: 3145013
+SEAT_CHOICE_TYPE: Ручной
+MOVED: NO
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-26 14:26:24'><div class='blk order manual interactive-order' data-order-id='3009608'><div class='order-main'>3009608</div><div class='order-sub'>3145013 · Ручной</div></div></td></tr><tr><td class='seat-col' title='Seat 28'><div class='seat-col-inner'><div class='seat-number'>28</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='2' title='5 → 39
+ORDER
+ORDER_ID: 3017809
+TICKET_ID: 3155651
+SEAT_CHOICE_TYPE: Тетрис
+MOVED: YES
+MOVE_INDEX: -
+GID: 2
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-30 10:31:13'><div class='blk order tetris moved-order interactive-order' data-order-id='3017809'><div class='move-badge'>#13</div><div class='transfer-badge'>п1</div><div class='order-main'>3017809</div><div class='order-sub'>3155651 · Тетрис</div></div></td><td colspan='7' title='39 → 200
+ORDER
+ORDER_ID: 3009608
+TICKET_ID: 3145014
+SEAT_CHOICE_TYPE: Ручной
+MOVED: NO
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-26 14:26:24'><div class='blk order manual interactive-order' data-order-id='3009608'><div class='order-main'>3009608</div><div class='order-sub'>3145014 · Ручной</div></div></td></tr><tr><td class='seat-col' title='Seat 29'><div class='seat-col-inner'><div class='seat-number'>29</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 30'><div class='seat-col-inner'><div class='seat-number'>30</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 31'><div class='seat-col-inner'><div class='seat-number'>31</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 32'><div class='seat-col-inner'><div class='seat-number'>32</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 33'><div class='seat-col-inner'><div class='seat-number'>33</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 34'><div class='seat-col-inner'><div class='seat-number'>34</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 35'><div class='seat-col-inner'><div class='seat-number'>35</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 36'><div class='seat-col-inner'><div class='seat-number'>36</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 37'><div class='seat-col-inner'><div class='seat-number'>37</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 38'><div class='seat-col-inner'><div class='seat-number'>38</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 39'><div class='seat-col-inner'><div class='seat-number'>39</div></div></td><td colspan='7' title='8 → 223
+ORDER
+ORDER_ID: 2988817
+TICKET_ID: 3118711
+SEAT_CHOICE_TYPE: Ручной
+MOVED: NO
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-18 11:34:20'><div class='blk order manual interactive-order' data-order-id='2988817'><div class='order-main'>2988817</div><div class='order-sub'>3118711 · Ручной</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 40'><div class='seat-col-inner'><div class='seat-number'>40</div></div></td><td colspan='7' title='8 → 223
+ORDER
+ORDER_ID: 2988817
+TICKET_ID: 3118712
+SEAT_CHOICE_TYPE: Ручной
+MOVED: NO
+MOVE_INDEX: -
+GID: 1
+SALE_TYPE: nop
+ORDER_TYPE: sale
+BEFORE_DETAIL: free
+TM: 2026-03-18 11:34:20'><div class='blk order manual interactive-order' data-order-id='2988817'><div class='order-main'>2988817</div><div class='order-sub'>3118712 · Ручной</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 41'><div class='seat-col-inner'><div class='seat-number'>41</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 42'><div class='seat-col-inner'><div class='seat-number'>42</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 43'><div class='seat-col-inner'><div class='seat-number'>43</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 44'><div class='seat-col-inner'><div class='seat-number'>44</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 45'><div class='seat-col-inner'><div class='seat-number'>45</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr><tr><td class='seat-col' title='Seat 46'><div class='seat-col-inner'><div class='seat-number'>46</div></div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td><td colspan='1'><div class='blk seg-free'>.</div></td></tr></table><h2>Порядок пересадок</h2><table class='moves-table'><tr><th>#</th><th>Ticket</th><th>From</th><th>To</th><th>Status</th></tr><tr class='move-row moved'><td>1</td><td>3138857</td><td>5</td><td>9</td><td>MOVED</td></tr><tr class='move-row moved'><td>2</td><td>3138858</td><td>15</td><td>10</td><td>MOVED</td></tr><tr class='move-row moved'><td>3</td><td>3138859</td><td>16</td><td>13</td><td>MOVED</td></tr><tr class='move-row moved'><td>4</td><td>3138860</td><td>18</td><td>14</td><td>MOVED</td></tr><tr class='move-row moved'><td>5</td><td>3089087</td><td>12</td><td>7</td><td>MOVED</td></tr><tr class='move-row moved'><td>6</td><td>3089088</td><td>13</td><td>8</td><td>MOVED</td></tr><tr class='move-row moved'><td>7</td><td>3088184</td><td>6</td><td>16</td><td>MOVED</td></tr><tr class='move-row moved'><td>8</td><td>3088185</td><td>9</td><td>15</td><td>MOVED</td></tr><tr class='move-row moved'><td>9</td><td>3084539</td><td>10</td><td>19</td><td>MOVED</td></tr><tr class='move-row moved'><td>10</td><td>3084540</td><td>11</td><td>20</td><td>MOVED</td></tr><tr class='move-row static'><td>11</td><td>3155074</td><td>23</td><td>23</td><td>STATIC</td></tr><tr class='move-row moved'><td>12</td><td>3154369</td><td>20</td><td>24</td><td>MOVED</td></tr><tr class='move-row moved'><td>13</td><td>3155651</td><td>28</td><td>18</td><td>MOVED</td></tr><tr class='move-row moved'><td>14</td><td>3155431</td><td>24</td><td>34</td><td>MOVED</td></tr><tr class='move-row static'><td>15</td><td>3155386</td><td>27</td><td>27</td><td>STATIC</td></tr><tr class='move-row moved'><td>16</td><td>3142850</td><td>21</td><td>28</td><td>MOVED</td></tr><tr class='move-row moved'><td>17</td><td>3140699</td><td>19</td><td>12</td><td>MOVED</td></tr><tr class='move-row moved'><td>18</td><td>3127612</td><td>14</td><td>6</td><td>MOVED</td></tr><tr class='move-row moved'><td>19</td><td>3067412</td><td>7</td><td>21</td><td>MOVED</td></tr><tr class='move-row moved'><td>20</td><td>3067413</td><td>8</td><td>22</td><td>MOVED</td></tr><tr class='move-row moved'><td>21</td><td>3155168</td><td>11</td><td>6</td><td>MOVED</td></tr><tr class='move-row moved'><td>22</td><td>3155006</td><td>5</td><td>9</td><td>MOVED</td></tr><tr class='move-row static'><td>23</td><td>3132969</td><td>10</td><td>10</td><td>STATIC</td></tr><tr class='move-row moved'><td>24</td><td>3154809</td><td>22</td><td>5</td><td>MOVED</td></tr><tr class='move-row moved'><td>25</td><td>3112984</td><td>13</td><td>39</td><td>MOVED</td></tr></table><h2>Схема автобуса</h2><h3>Этаж 1</h3><div class='bus-schematic-rotated-wrapper'><div class='bus-schematic-rotated'><div class='bus-schematic-wrapper'><div class='bus-schematic-grid'><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='1' data-orders='[]' data-tickets='[]' title='Seat: 1'>1</div><div class='bus-seat interactive-seat' data-seat='2' data-orders='[]' data-tickets='[]' title='Seat: 2'>2</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='4' data-orders='[]' data-tickets='[]' title='Seat: 4'>4</div><div class='bus-seat interactive-seat' data-seat='3' data-orders='[]' data-tickets='[]' title='Seat: 3'>3</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='5' data-orders='[3004633, 3017290]' data-tickets='[3138857, 3155006]' title='Seat: 5
+order 3004633 / ticket 3138857 / Тетрис / п1
+order 3017290 / ticket 3155006 / Тетрис'>5</div><div class='bus-seat interactive-seat' data-seat='6' data-orders='[2964921]' data-tickets='[3088184]' title='Seat: 6
+order 2964921 / ticket 3088184 / Тетрис / п1'>6</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='8' data-orders='[2948563]' data-tickets='[3067413]' title='Seat: 8
+order 2948563 / ticket 3067413 / Тетрис'>8</div><div class='bus-seat interactive-seat' data-seat='7' data-orders='[2948563]' data-tickets='[3067412]' title='Seat: 7
+order 2948563 / ticket 3067412 / Тетрис'>7</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='9' data-orders='[2964921]' data-tickets='[3088185]' title='Seat: 9
+order 2964921 / ticket 3088185 / Тетрис / п1'>9</div><div class='bus-seat interactive-seat' data-seat='10' data-orders='[2962108, 2999843]' data-tickets='[3084539, 3132969]' title='Seat: 10
+order 2962108 / ticket 3084539 / Тетрис / п1
+order 2999843 / ticket 3132969 / Тетрис / п0'>10</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='12' data-orders='[2965625]' data-tickets='[3089087]' title='Seat: 12
+order 2965625 / ticket 3089087 / Тетрис / п1'>12</div><div class='bus-seat interactive-seat' data-seat='11' data-orders='[2962108, 3017421]' data-tickets='[3084540, 3155168]' title='Seat: 11
+order 2962108 / ticket 3084540 / Тетрис / п1
+order 3017421 / ticket 3155168 / Тетрис'>11</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='13' data-orders='[2965625, 2984283]' data-tickets='[3089088, 3112984]' title='Seat: 13
+order 2965625 / ticket 3089088 / Тетрис / п1
+order 2984283 / ticket 3112984 / Тетрис'>13</div><div class='bus-seat interactive-seat' data-seat='14' data-orders='[2995670]' data-tickets='[3127612]' title='Seat: 14
+order 2995670 / ticket 3127612 / Тетрис / п1'>14</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='16' data-orders='[3004633]' data-tickets='[3138859]' title='Seat: 16
+order 3004633 / ticket 3138859 / Тетрис / п1'>16</div><div class='bus-seat interactive-seat' data-seat='15' data-orders='[3004633]' data-tickets='[3138858]' title='Seat: 15
+order 3004633 / ticket 3138858 / Тетрис / п1'>15</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='17' data-orders='[2995367]' data-tickets='[3127214]' title='Seat: 17
+order 2995367 / ticket 3127214 / Ручной'>17</div><div class='bus-seat interactive-seat' data-seat='18' data-orders='[3004633]' data-tickets='[3138860]' title='Seat: 18
+order 3004633 / ticket 3138860 / Тетрис / п1'>18</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='20' data-orders='[3016779]' data-tickets='[3154369]' title='Seat: 20
+order 3016779 / ticket 3154369 / Тетрис / п1'>20</div><div class='bus-seat interactive-seat' data-seat='19' data-orders='[3006023]' data-tickets='[3140699]' title='Seat: 19
+order 3006023 / ticket 3140699 / Тетрис / п1'>19</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='21' data-orders='[3007794]' data-tickets='[3142850]' title='Seat: 21
+order 3007794 / ticket 3142850 / Тетрис / п1'>21</div><div class='bus-seat interactive-seat' data-seat='22' data-orders='[3017135]' data-tickets='[3154809]' title='Seat: 22
+order 3017135 / ticket 3154809 / Тетрис'>22</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='24' data-orders='[3017637]' data-tickets='[3155431]' title='Seat: 24
+order 3017637 / ticket 3155431 / Ручной / п1'>24</div><div class='bus-seat interactive-seat' data-seat='23' data-orders='[3017347]' data-tickets='[3155074]' title='Seat: 23
+order 3017347 / ticket 3155074 / Тетрис / п1'>23</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='25' data-orders='[]' data-tickets='[]' title='Seat: 25'>25</div><div class='bus-seat interactive-seat' data-seat='26' data-orders='[]' data-tickets='[]' title='Seat: 26'>26</div></div><div class='bus-col center'></div><div class='bus-col right'></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='29' data-orders='[]' data-tickets='[]' title='Seat: 29'>29</div><div class='bus-seat interactive-seat' data-seat='30' data-orders='[]' data-tickets='[]' title='Seat: 30'>30</div></div><div class='bus-col center'></div><div class='bus-col right'></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='33' data-orders='[]' data-tickets='[]' title='Seat: 33'>33</div><div class='bus-seat interactive-seat' data-seat='34' data-orders='[]' data-tickets='[]' title='Seat: 34'>34</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='28' data-orders='[3017809, 3009608]' data-tickets='[3155651, 3145014]' title='Seat: 28
+order 3017809 / ticket 3155651 / Тетрис / п1
+order 3009608 / ticket 3145014 / Ручной'>28</div><div class='bus-seat interactive-seat' data-seat='27' data-orders='[3017598, 3009608]' data-tickets='[3155386, 3145013]' title='Seat: 27
+order 3017598 / ticket 3155386 / Тетрис / п1
+order 3009608 / ticket 3145013 / Ручной'>27</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='37' data-orders='[]' data-tickets='[]' title='Seat: 37'>37</div><div class='bus-seat interactive-seat' data-seat='38' data-orders='[]' data-tickets='[]' title='Seat: 38'>38</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='32' data-orders='[]' data-tickets='[]' title='Seat: 32'>32</div><div class='bus-seat interactive-seat' data-seat='31' data-orders='[]' data-tickets='[]' title='Seat: 31'>31</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='41' data-orders='[]' data-tickets='[]' title='Seat: 41'>41</div><div class='bus-seat interactive-seat' data-seat='42' data-orders='[]' data-tickets='[]' title='Seat: 42'>42</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='36' data-orders='[]' data-tickets='[]' title='Seat: 36'>36</div><div class='bus-seat interactive-seat' data-seat='35' data-orders='[]' data-tickets='[]' title='Seat: 35'>35</div></div></div><div class='bus-row'><div class='bus-col left'><div class='bus-seat interactive-seat' data-seat='45' data-orders='[]' data-tickets='[]' title='Seat: 45'>45</div><div class='bus-seat interactive-seat' data-seat='46' data-orders='[]' data-tickets='[]' title='Seat: 46'>46</div></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='40' data-orders='[2988817]' data-tickets='[3118712]' title='Seat: 40
+order 2988817 / ticket 3118712 / Ручной'>40</div><div class='bus-seat interactive-seat' data-seat='39' data-orders='[2988817]' data-tickets='[3118711]' title='Seat: 39
+order 2988817 / ticket 3118711 / Ручной'>39</div></div></div><div class='bus-row'><div class='bus-col left'></div><div class='bus-col center'></div><div class='bus-col right'><div class='bus-seat interactive-seat' data-seat='44' data-orders='[]' data-tickets='[]' title='Seat: 44'>44</div><div class='bus-seat interactive-seat' data-seat='43' data-orders='[]' data-tickets='[]' title='Seat: 43'>43</div></div></div></div><div class='bus-overlays'><div class='bus-overlay left' style='top:-46px'><div class='bus-icon'>DRIVER</div></div><div class='bus-overlay right' style='top:-92px'><div class='bus-icon'>EXIT</div></div><div class='bus-overlay right' style='top:-46px'><div class='bus-empty'></div></div><div class='bus-overlay right' style='top:276px'><div class='bus-icon'>WC</div></div><div class='bus-overlay right' style='top:322px'><div class='bus-icon'>EXIT</div></div></div></div></div></div></body></html>
